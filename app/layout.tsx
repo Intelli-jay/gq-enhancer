@@ -50,6 +50,9 @@ export default async function RootLayout({
       <head>
         {/* Phone browser bar matches the top bar; the theme toggle in the navbar updates it. */}
         <meta name="theme-color" content={dark ? THEME_COLOR.dark : THEME_COLOR.light} />
+        {/* Visit counter. It points at a counter running on localhost:3001, so it only counts visits on a
+            machine running that counter; elsewhere the request just fails quietly. */}
+        <script defer src="http://localhost:3001/count.js" data-site="6a518179-7fba-49b7-91df-a22ade99d1ef"></script>
       </head>
       <body className="font-sans bg-ground text-ink min-h-screen antialiased overflow-x-clip">
         {/* First thing a keyboard user reaches: jumps past the navigation. Hidden until focused. */}

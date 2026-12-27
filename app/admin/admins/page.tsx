@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireAdminPage } from "@/lib/auth";
+import { isSuperAdmin, requireAdminPage } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 
@@ -12,6 +12,8 @@ export const metadata: Metadata = { title: "Admins · Admin" };
  */
 export default async function AdminAdminsPage() {
   await requireAdminPage();
+  // Only a superadmin sees who is a superadmin; to other admins every staff account reads "Admin".
+  const viewerIsSuper = await isSuperAdmin();
   const sb = createAdminClient();
   const [{ data: { users } = { users: [] } }, { data: profiles }] = await Promise.all([
     sb.auth.admin.listUsers({ perPage: 1000 }),
@@ -39,7 +41,7 @@ export default async function AdminAdminsPage() {
         id: u.id,
         name,
         email: u.email ?? "—",
-        superadmin: isSuperAdminRole(role.get(u.id)),
+        superadmin: viewerIsSuper && isSuperAdminRole(role.get(u.id)),
         initials: name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join(""),
         lastSignIn: u.last_sign_in_at ?? null,
         tests: tests.get(u.id) ?? 0,
@@ -58,8 +60,9 @@ export default async function AdminAdminsPage() {
           <p className="mt-1 text-[13px] text-ink-muted">Staff accounts. Their tests don&apos;t count towards any student numbers.</p>
         </div>
         <span className="text-[13px] text-ink-muted">
-          {admins.length} admin{admins.length === 1 ? "" : "s"} · {admins.filter((a) => a.superadmin).length} superadmin
-          {admins.filter((a) => a.superadmin).length === 1 ? "" : "s"}
+          {admins.length} admin{admins.length === 1 ? "" : "s"}
+          {viewerIsSuper && <> · {admins.filter((a) => a.superadmin).length} superadmin</>}
+          {viewerIsSuper && (admins.filter((a) => a.superadmin).length === 1 ? "" : "s")}
         </span>
       </div>
 
